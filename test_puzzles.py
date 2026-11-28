@@ -13,28 +13,20 @@ Running 10 randomized trials per difficulty tier...
 
 Category           | ALGORITHM          | AVG EMPTY BOXES | AVG TIME (ms)  | AVG BACKTRACKS  | PASS RATE
 -------------------------------------------------------------------------------------------------------------------
-Static Easy        | Baseline (DFS/BF)  | 51             | 68.4995          | 4157            | 10/10
-Static Easy        | Optimized (MRV)    |  51            | 8.0993           | 0               | 10/10
+Static Easy        | Baseline (DFS/BF)  | 51             | 50.1015          | 4157            | 10/10
+Static Easy        | Optimized (MRV)    |  51            | 6.2103           | 0               | 10/10
 -------------------------------------------------------------------------------------------------------------------
-
-[SUCCESS] visual chart saved as 'benchmark_comparison.png
-Random Easy        | Baseline (DFS/BF)  | 35             | 0.533            | 21.6            | 10/10
-Random Easy        | Optimized (MRV)    |  35            | 2.3269           | 0               | 10/10
+Random Easy        | Baseline (DFS/BF)  | 35             | 0.539            | 16.9            | 10/10
+Random Easy        | Optimized (MRV)    |  35            | 2.8528           | 0               | 10/10
 -------------------------------------------------------------------------------------------------------------------
-
-[SUCCESS] visual chart saved as 'benchmark_comparison.png
-Random Medium      | Baseline (DFS/BF)  | 45.3           | 7.2246           | 656.8           | 10/10
-Random Medium      | Optimized (MRV)    |  45.3          | 4.6381           | 2.8             | 10/10
+Random Medium      | Baseline (DFS/BF)  | 44.6           | 6.7186           | 515.1           | 10/10
+Random Medium      | Optimized (MRV)    |  44.6          | 5.7969           | 5.1             | 10/10
 -------------------------------------------------------------------------------------------------------------------
-
-[SUCCESS] visual chart saved as 'benchmark_comparison.png
-Random Hard        | Baseline (DFS/BF)  | 56.7           | 76.6296          | 5989.6          | 10/10
-Random Hard        | Optimized (MRV)    |  56.7          | 8.543            | 20.9            | 10/10
+Random Hard        | Baseline (DFS/BF)  | 54.7           | 599.518          | 26480.2         | 10/10
+Random Hard        | Optimized (MRV)    |  54.7          | 20.162           | 95.1            | 10/10
 -------------------------------------------------------------------------------------------------------------------
-
-[SUCCESS] visual chart saved as 'benchmark_comparison.png
-Random Very Hard   | Baseline (DFS/BF)  | 57.6           | 106.1962         | 10037           | 10/10
-Random Very Hard   | Optimized (MRV)    |  57.6          | 12.6422          | 53.9            | 10/10
+Random Very Hard   | Baseline (DFS/BF)  | 57.7           | 1013.9738        | 87764.9         | 10/10
+Random Very Hard   | Optimized (MRV)    |  57.7          | 8.1071           | 18.9            | 10/10
 -------------------------------------------------------------------------------------------------------------------
 '''
 
