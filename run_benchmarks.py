@@ -373,4 +373,4 @@ if __name__ == "__main__":
         print(f"{category: <18} | {'Optimized (MRV)': <18} | {avg_empty: < 14} | {avg_mrv_t: <16} | {avg_mrv_bt: <15} | {mrv_passes}/{NUM_TRIALS}")
         print("-" * 115)
 
-        plot_benchmark_results(summary_results)
+plot_benchmark_results(summary_results)
