@@ -84,6 +84,7 @@ except (ImportError, ModuleNotFoundError):
 
 # plot configuraiont 
 NUM_TRIALS = 10
+
 DIFFICULTIES = ["Easy", "Medium", "Hard", "Very Hard"]
 
 # had to bring the static puzzle 
@@ -301,7 +302,7 @@ def plot_benchmark_results(summary_data):
     ax2.bar([i - width/2 for i in x], base_bt, width, label="Baseline (DFS/BF)", color="#462a87")
     ax2.bar([i - width/2 for i in x], mrv_bt, width, label="Optimized (MRV)", color="#449C4E")
     ax2.set_title(f"Average Backtracking Count ({NUM_TRIALS}, Trials)")
-    ax2.set_ylabel("Time (ms)")
+    ax2.set_ylabel("Backtracks")
     ax2.set_xticks(x)
     ax2.set_xticklabels(categories, rotation=15)
     ax2.legend()
