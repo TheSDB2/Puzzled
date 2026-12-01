@@ -1,5 +1,77 @@
 # random puzzle generator and test suite
+'''
+===================================================================================================================
+                                    CSP HARDWARE BENCHMARK & COMPARISON PROFILE                                    
+===================================================================================================================
+Target processor: Intel64 Family 6 Model 142 Stepping 11, GenuineIntel
+Target RAM      : 15GB
+Target OS       : Windows 11
+Python version  : 3.14.3
+-------------------------------------------------------------------------------------------------------------------
+
+Running 10 randomized trials per difficulty tier... 
+
+Category           | ALGORITHM          | AVG EMPTY BOXES | AVG TIME (ms)  | AVG BACKTRACKS  | PASS RATE
+-------------------------------------------------------------------------------------------------------------------
+Static Easy        | Baseline (DFS/BF)  | 51             | 50.1015          | 4157            | 10/10
+Static Easy        | Optimized (MRV)    |  51            | 6.2103           | 0               | 10/10
+-------------------------------------------------------------------------------------------------------------------
+Random Easy        | Baseline (DFS/BF)  | 35             | 0.539            | 16.9            | 10/10
+Random Easy        | Optimized (MRV)    |  35            | 2.8528           | 0               | 10/10
+-------------------------------------------------------------------------------------------------------------------
+Random Medium      | Baseline (DFS/BF)  | 44.6           | 6.7186           | 515.1           | 10/10
+Random Medium      | Optimized (MRV)    |  44.6          | 5.7969           | 5.1             | 10/10
+-------------------------------------------------------------------------------------------------------------------
+Random Hard        | Baseline (DFS/BF)  | 54.7           | 599.518          | 26480.2         | 10/10
+Random Hard        | Optimized (MRV)    |  54.7          | 20.162           | 95.1            | 10/10
+-------------------------------------------------------------------------------------------------------------------
+Random Very Hard   | Baseline (DFS/BF)  | 57.7           | 1013.9738        | 87764.9         | 10/10
+Random Very Hard   | Optimized (MRV)    |  57.7          | 8.1071           | 18.9            | 10/10
+-------------------------------------------------------------------------------------------------------------------
+'''
+
+
 import random
+
+'''
+Valiation Checker
+validates a completed 9x9 sudoku board against standard CSP rules
+such as 
+- each row has no duplicate numbers
+- each column has no duplicate numbers
+- each subgrid has no duplicate numbers
+boolean value true if valid, false otherwise
+
+'''
+
+def validate_board(board):
+
+    # verifies board exists and is 9x9
+    if not board or len(board) != 9 or len(board[0]) != 9:
+        return False
+
+    # checks rows and columns
+    for i in range(9):
+        row = [board[i][j] for j in range(9)]
+        col = [board[j][i] for j in range(9)]
+
+        # Valid solved board must have 9 unique non-zero values
+        if set(row) != set(range(1, 10)) or set(col) != set(range(1, 10)):
+            return False
+
+        # checking subgrids
+        for box_row in range(0, 9, 3):
+            for box_col in range(0, 9, 3):
+                subgrid_values = []
+                for r in range(box_row, box_row + 3):
+                    for c in range(box_col, box_col + 3):
+                        subgrid_values.append(board[r][c])
+                if set(subgrid_values) != set(range(1, 10)):
+                    return False
+
+    return True
+    
+
 
 def generate_solved_board():
     """
@@ -17,6 +89,7 @@ def generate_solved_board():
             if b[i][col] == num and i != row:
                 return False
 
+
         subgrid_row = (row // 3) * 3
         subgrid_col = (col // 3) * 3
         for i in range(subgrid_row, subgrid_row + 3):
@@ -25,6 +98,7 @@ def generate_solved_board():
                     return False
 
         return True
+
 
     def fill_board(b):
         for i in range(9):
@@ -62,6 +136,11 @@ def generate_puzzle(difficulty="Medium"):
     elif difficulty == "Hard":
         # leaves 23-29 clues
         removals = random.randint(52, 58)
+
+## included new difficulty level
+    elif difficulty == "Very Hard":
+        # leaves 21-26 clues
+        removals = random.randint(55, 60)
     else:
         removals = 40
 
@@ -78,9 +157,9 @@ def generate_puzzle(difficulty="Medium"):
 
     return board
 
-
+# reference board from Indriupono et al. / standard baseline
 TEST_SUITES = {
-    " Static Easy Puzzle": [
+    "Static Easy Puzzle": [
         [5, 3, 0, 0, 7, 0, 0, 0, 0],
         [6, 0, 0, 1, 9, 5, 0, 0, 0],
         [0, 9, 8, 0, 0, 0, 0, 6, 0],
@@ -96,5 +175,7 @@ TEST_SUITES = {
 
     "Random Medium Puzzle": generate_puzzle("Medium"),
 
-    "Random Hard Puzzle": generate_puzzle("Hard")
+    "Random Hard Puzzle": generate_puzzle("Hard"),
+
+    "Random Very Hard Puzzle": generate_puzzle("Very Hard")
 }
