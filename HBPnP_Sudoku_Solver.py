@@ -1,10 +1,10 @@
 # HBPnP Sudoku Solver
-
 import time
 import platform
 import copy
 import os
 
+from collections import deque
 from test_puzzles import TEST_SUITES       ## Commented out, for testing the code
 
 # Splits the big grid into smaller 3x3 grids
@@ -202,10 +202,11 @@ class SudokuState:
         if digit not in self.candidates[r][c]:
             return False
 
-        for candidate in list(self.candidates[r][c]):
+        old_candidates = self.candidates[r][c]
 
-            self.candidates[r][c].remove(candidate)
+        self.candidates[r][c] = set()
 
+        for candidate in old_candidates:
             self._change_count(r, c, candidate, -1)
 
         self.board[r][c] = digit
@@ -350,70 +351,207 @@ def apply_lone_pair(state):
     return False
 
 # Function to call upon the Pencil and Paper method of finding data sturctures in the proposed puzzle using the canidate lists
-def pencil_and_paper(state):
+def pencil_and_paper(state, stats):
+    """
+    Applies the improved HBPnP process.
+
+    Order:
+    1. Arc Consistency
+    2. Hidden Singles
+    3. Lone Pairs
+
+    Repeats until the puzzle is solved or no
+    further deductions can be made.
+    """
 
     while True:
+
+        stats["pnp_passes"] += 1
+
+        # ---------------------------------
+        # STEP 1: Apply Arc Consistency
+        # ---------------------------------
+
+        before_ac = state.filled_count
+
+        stats["ac_calls"] += 1
+
+        if not arc_consistency(state):
+            return False
+
+        stats["ac_cells_filled"] += (
+            state.filled_count - before_ac
+        )
 
         if state.is_contradictory():
             return False
 
-        single_found = False
+        if state.filled_count == 81:
+            return True
 
-        for r in range(9):
-
-            for c in range(9):
-
-                if (
-                    state.board[r][c] == 0
-                    and len(state.candidates[r][c]) == 1
-                ):
-
-                    digit = next(
-                        iter(state.candidates[r][c])
-                    )
-
-                    if not state.place_number(r, c, digit):
-                        return False
-
-                    single_found = True
-                    break
-
-            if single_found:
-                break
-
-        if single_found:
-            continue
+        # ---------------------------------
+        # STEP 2: Look for Hidden Singles
+        # ---------------------------------
 
         hidden = find_hidden_single(state)
 
         if hidden is not None:
 
+            before_pnp = state.filled_count
+
             if not state.place_number(*hidden):
                 return False
 
+            stats["pnp_cells_filled"] += (
+                state.filled_count - before_pnp
+            )
+
+            # Start the process again with AC.
             continue
+
+        # ---------------------------------
+        # STEP 3: Look for Lone Pairs
+        # ---------------------------------
 
         if apply_lone_pair(state):
+
+            # A candidate was removed.
+            # Start again with AC.
             continue
 
-        return not state.is_contradictory()
+        # ---------------------------------
+        # No more deductions are possible.
+        # Backtracking can take over.
+        # ---------------------------------
+
+        return True
+
+
 
 # Enables Backtracking as a fallback in case the PnP method finds an incorrect digit. Also prints out statistics of the solve
 def backtracking_search(board):
 
     stats = {
-        "backtrack_count": 0,
+        "ac_cells_filled": 0,
+        "pnp_cells_filled": 0,
+        "cells_filled": 0,
+        "ac_calls": 0,
+        "pnp_passes": 0,
         "recursive_steps": 0,
         "guess_count": 0,
+        "guess_attempts": 0,
+        "backtrack_count": 0,
         "success": False,
         "time_required_ms": 0.0,
     }
 
+    # Start timing before creating the SudokuState.
+    start_time = time.perf_counter()
+
     try:
         initial_state = SudokuState(board)
+        initial_filled = initial_state.filled_count
 
     except ValueError:
+        stats["time_required_ms"] = round(
+            (time.perf_counter() - start_time) * 1000,
+            4
+        )
         return stats
+
+    # Main recursive solving function.
+    def solve(state):
+
+        stats["recursive_steps"] += 1
+
+        # First attempt AC and PnP deductions.
+        if not pencil_and_paper(state, stats):
+            return None
+
+        # Check whether the puzzle is solved.
+        if state.filled_count == 81:
+            return state
+
+
+        # Find the empty cell with the fewest candidates.
+        best_cell = None
+        best_options = None
+
+        for r in range(9):
+
+            for c in range(9):
+
+                if state.board[r][c] == 0:
+
+                    options = state.candidates[r][c]
+
+                    if (
+                        best_options is None
+                        or len(options) < len(best_options)
+                    ):
+
+                        best_cell = (r, c)
+                        best_options = options
+
+                    if len(best_options) == 2:
+                        break
+
+            if (
+                best_options is not None
+                and len(best_options) == 2
+            ):
+                break
+
+        if best_cell is None or not best_options:
+            return None
+
+        r, c = best_cell
+
+        # A guess is needed for this cell.
+        stats["guess_count"] += 1
+
+        for digit in sorted(best_options):
+
+            stats["guess_attempts"] += 1
+
+            # Create a separate state for this guess.
+            branch = copy.deepcopy(state)
+
+            if branch.place_number(r, c, digit):
+
+                result = solve(branch)
+
+                if result is not None:
+                    return result
+
+            # This guess did not produce a solution.
+            stats["backtrack_count"] += 1
+
+        return None
+
+    # Run the solver.
+    solved_state = solve(initial_state)
+
+    # Stop timing after the solver finishes.
+    end_time = time.perf_counter()
+
+    stats["time_required_ms"] = round(
+        (end_time - start_time) * 1000,
+        4
+    )
+
+    stats["success"] = solved_state is not None
+
+    if solved_state is not None:
+
+        # Count all originally empty cells that were filled.
+        stats["cells_filled"] = 81 - initial_filled
+
+        # Copy the completed solution back to the original board.
+        for r in range(9):
+            board[r][:] = solved_state.board[r]
+
+    return stats
 
     # Main solving function to find the solution for the puzzle
     def solve(state):
@@ -527,56 +665,95 @@ def print_hardware_profile():
     print("-" * 85 + "\n")
 
 
+# Applies arc consistency to the Sudoku state. This is a constraint propagation technique that reduces the candidate lists of cells based on the current assignments in the board.
+def arc_consistency(state):
+    queue = deque()
+    queued = set()
+
+    # Only cells with one candidate need to be initially processed.
+    for r in range(9):
+        for c in range(9):
+
+            if state.board[r][c] == 0:
+
+                if not state.candidates[r][c]:
+                    return False
+
+                if len(state.candidates[r][c]) == 1:
+                    cell = (r, c)
+                    queue.append(cell)
+                    queued.add(cell)
+
+    while queue:
+
+        r, c = queue.popleft()
+        queued.discard((r, c))
+
+        if state.board[r][c] != 0:
+            continue
+
+        options = state.candidates[r][c]
+
+        if not options:
+            return False
+
+        # Only singleton domains can revise peers under Sudoku's pairwise inequality constraint.
+        if len(options) != 1:
+            continue
+
+        digit = next(iter(options))
+
+        # Place the value and remove it from peers.
+        if not state.place_number(r, c, digit):
+            return False
+
+        # Only reconsider peers whose candidate lists may have become singletons.
+        for pr, pc in Peers[(r, c)]:
+
+            if state.board[pr][pc] != 0:
+                continue
+
+            peer_options = state.candidates[pr][pc]
+
+            if not peer_options:
+                return False
+
+            if len(peer_options) == 1:
+                peer = (pr, pc)
+
+                if peer not in queued:
+                    queue.append(peer)
+                    queued.add(peer)
+
+    return True
 
 # Benchmark Runner   ## Commented Out for Testing Purposes
-
 if __name__ == "__main__":
 
     print_hardware_profile()
 
-    print(
-        f"{'TEST NAME': <24} | "
-        f"{'EMPTY BOXES': <12} | "
-        f"{'TIME (ms)': <12} | "
-        f"{'BACKTRACKING': <12} | "
-        f"{'STATUS'}"
-    )
-
-    print("-" * 95)
+    print("=" * 85)
+    print("TEST NAME                 | EMPTY BOXES | TIME (ms) | BACKTRACKING | STATUS")
+    print("-" * 85)
 
     for name, board_data in TEST_SUITES.items():
-
-        board_copy = [
-            row[:]
-            for row in board_data
-        ]
+        board_copy = [row[:] for row in board_data]
 
         empty_count = count_empty_boxes(board_copy)
 
         metrics = backtracking_search(board_copy)
 
-        status = (
-            "Solved"
-            if metrics["success"]
-            else "Failed"
-        )
+        status = "Solved" if metrics["success"] else "Failed"
 
         print(
-            f"{name: <24} | "
-            f"{empty_count: <12} | "
-            f"{metrics['time_required_ms']: <12} | "
-            f"{metrics['backtrack_count']: <12} | "
-            f"{status}"
+            f"{name:<26} | "
+            f"{empty_count:>11} | "
+            f"{metrics['time_required_ms']:>9.4f} | "
+            f"{metrics['backtrack_count']:>12} | "
+            f"{status:>6}"
         )
-"""
-        if metrics["success"]:
 
-            print_board(board_copy)
-
-            print()
-
-    print("-" * 95)
-"""
+    print("=" * 85)
 
 
 # Testing Code, Runs a 'Easy,' 'Medium,' and 'Hard' Puzzle to test times and completion
@@ -637,7 +814,7 @@ if __name__ == "__main__":
         print("Original Puzzle:")
         print_board(puzzle)
 
-        stats = backtracking_search(puzzle)
+        stats = arc_consistency_search(puzzle)
 
         print("\nSolved Puzzle:")
 
